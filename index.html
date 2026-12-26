@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>@doelPro Studio - AI Document, Legal & Proposal Suite</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: { 900: '#0b1120', 800: '#0f172a', 700: '#1e293b', 600: '#334155' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .a4-paper {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #111827;
+      padding: 18mm 20mm;
+      margin: 0 auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      box-sizing: border-box;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .a4-content { flex: 1; outline: none; line-height: 1.6; }
+    @media (max-width: 900px) {
+      .a4-paper { width: 100%; min-height: auto; padding: 20px; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; margin: 0 !important; padding: 15mm !important; }
+    }
+    .kop-line-thin { border-bottom: 1px solid var(--kop-color, #111827); }
+    .kop-line-thick { border-bottom: 3px solid var(--kop-color, #111827); }
+    .kop-line-double { border-bottom: 4px double var(--kop-color, #111827); }
+    .kop-line-none { border-bottom: none; }
+    .footer-line-thin { border-top: 1px solid #cbd5e1; }
+    .footer-line-thick { border-top: 2px solid #334155; }
+    .footer-line-none { border-top: none; }
+  </style>
+</head>
+<body class="bg-navy-900 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-navy-800 border-b border-slate-700/80 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center font-bold text-white shadow-lg border border-blue-400/30">
+        DP
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight tracking-tight text-white">@doelPro Studio</h1>
+        <p class="text-[11px] text-slate-400">AI Document Refiner • Legal Drafting • Proposal &amp; RAB</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="openSettings()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">
+        ⚙️ API Key
+      </button>
+    </div>
+  </header>
+
+  <div class="flex-1 flex flex-col lg:flex-row">
+    <!-- Sidebar -->
+    <aside class="w-full lg:w-72 bg-navy-800 border-b lg:border-b-0 lg:border-r border-slate-700/80 p-4 flex flex-col gap-4 overflow-y-auto">
+      <nav class="flex lg:flex-col gap-2">
+        <button onclick="switchTab('umum')" id="tab-umum" class="tab-btn flex-1 text-left px-3 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium flex items-center gap-2">
+          📄 Dokumen Umum
+        </button>
+        <button onclick="switchTab('hukum')" id="tab-hukum" class="tab-btn flex-1 text-left px-3 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm font-medium flex items-center gap-2">
+          ⚖️ Dokumen Hukum
+        </button>
+        <button onclick="switchTab('proposal')" id="tab-proposal" class="tab-btn flex-1 text-left px-3 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-sm font-medium flex items-center gap-2">
+          📊 Buat Proposal &amp; RAB
+        </button>
+      </nav>
+
+      <!-- Typography Controls -->
+      <div class="bg-navy-900/70 rounded-xl p-3 border border-slate-700/70 space-y-2.5">
+        <div class="text-xs font-semibold text-blue-400 uppercase tracking-wider">Tipografi Kertas A4</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-400">Font</label>
+            <select id="fontFamily" onchange="applyTypography()" class="w-full mt-0.5 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs">
+              <option value="Georgia, serif">Georgia</option>
+              <option value="'Times New Roman', serif">Times New Roman</option>
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="Calibri, sans-serif">Calibri</option>
+              <option value="Inter, sans-serif">Inter</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400">Ukuran (pt)</label>
+            <select id="fontSize" onchange="applyTypography()" class="w-full mt-0.5 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs">
+              <option value="11pt">11 pt</option>
+              <option value="12pt" selected>12 pt</option>
+              <option value="13pt">13 pt</option>
+              <option value="14pt">14 pt</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-400">Spasi Baris</label>
+            <select id="lineHeight" onchange="applyTypography()" class="w-full mt-0.5 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs">
+              <option value="1.15">1.15</option>
+              <option value="1.5" selected>1.5</option>
+              <option value="1.8">1.8</option>
+              <option value="2.0">2.0</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400">Rata Teks</label>
+            <select id="textAlign" onchange="applyTypography()" class="w-full mt-0.5 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1.5 text-xs">
+              <option value="left">Kiri</option>
+              <option value="justify" selected>Rata Kanan-Kiri</option>
+              <option value="center">Tengah</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kop Surat & Footer Panel -->
+      <div class="bg-navy-900/70 rounded-xl p-3 border border-slate-700/70 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Kop Surat &amp; Footer</span>
+          <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+            <input type="checkbox" id="toggleKop" checked onchange="renderKopFooter()" class="accent-emerald-500" />
+            Aktif
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Logo Kiri</label>
+            <input type="file" accept="image/*" id="logoLeftInput" onchange="handleLogoUpload(event, 'left')" class="text-[10px] w-full text-slate-300" />
+            <button onclick="removeLogo('left')" id="btnRemoveLeft" class="hidden text-[10px] text-rose-400 mt-0.5">Hapus Logo Kiri</button>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">Logo Kanan</label>
+            <input type="file" accept="image/*" id="logoRightInput" onchange="handleLogoUpload(event, 'right')" class="text-[10px] w-full text-slate-300" />
+            <button onclick="removeLogo('right')" id="btnRemoveRight" class="hidden text-[10px] text-rose-400 mt-0.5">Hapus Logo Kanan</button>
+          </div>
+        </div>
+
+        <input type="text" id="kopTitle" oninput="renderKopFooter()" value="@doelPro Studio" placeholder="Tulisan Utama (Instansi/Perusahaan)" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs" />
+        <input type="text" id="kopSub" oninput="renderKopFooter()" value="One Stop Digital &amp; Legal Document Solutions" placeholder="Sub-judul / Slogan" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs" />
+        <textarea id="kopAddress" oninput="renderKopFooter()" rows="2" placeholder="Alamat & Kontak" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs">Jl. Merdeka Raya No. 123, Jakarta • Telp: (021) 555-0199 • email: halo@doelpro.id</textarea>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-400">Garis Kop</label>
+            <select id="kopLine" onchange="renderKopFooter()" class="w-full mt-0.5 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs">
+              <option value="kop-line-double" selected>Ganda Resmi</option>
+              <option value="kop-line-thick">Tunggal Tebal</option>
+              <option value="kop-line-thin">Tunggal Tipis</option>
+              <option value="kop-line-none">Tanpa Garis</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400">Warna Garis</label>
+            <select id="kopColor" onchange="renderKopFooter()" class="w-full mt-0.5 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs">
+              <option value="#111827" selected>Hitam</option>
+              <option value="#1e3a8a">Biru Navy</option>
+              <option value="#92400e">Emas/Cokelat</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-1 border-t border-slate-700/60 space-y-1.5">
+          <input type="text" id="footerText" oninput="renderKopFooter()" value="Dokumen Resmi • Diproses dengan @doelPro Studio" placeholder="Teks Footer" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="footerLine" onchange="renderKopFooter()" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs">
+              <option value="footer-line-thin" selected>Garis Tipis</option>
+              <option value="footer-line-thick">Garis Tebal</option>
+              <option value="footer-line-none">Tanpa Garis</option>
+            </select>
+            <select id="footerAlign" onchange="renderKopFooter()" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs">
+              <option value="left">Kiri</option>
+              <option value="center" selected>Tengah</option>
+              <option value="right">Kanan</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Actions -->
+      <div class="space-y-2 pt-1">
+        <button onclick="exportWord()" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">📥 Export Word (.doc)</button>
+        <button onclick="window.print()" class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">🖨️ Export PDF / Cetak</button>
+        <button onclick="exportPPT()" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">📽️ Rangkuman PPT (.pptx)</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 p-4 lg:p-6 overflow-y-auto space-y-5">
+
+      <!-- Tab: Umum & Hukum -->
+      <section id="panel-doc" class="bg-navy-800 border border-slate-700/80 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="docPanelTitle" class="font-bold text-base text-white">📄 Penyempurnaan Dokumen Umum</h2>
+          <div class="flex flex-wrap gap-2">
+            <select id="toneSelect" class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="formal" selected>Gaya: Formal (Resmi KBBI)</option>
+              <option value="semiformal">Gaya: Semi Formal</option>
+              <option value="informal">Gaya: Informal / Santai</option>
+            </select>
+            <select id="langSelect" class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="Indonesia" selected>Bahasa: Indonesia (KBBI + Miring Asing)</option>
+              <option value="Inggris">Translate: English</option>
+              <option value="Arab">Translate: العربية (Arab)</option>
+              <option value="Jepang">Translate: 日本語 (Jepang)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <input type="file" id="docFileInput" accept=".txt,.doc,.docx,.pdf,.jpg,.jpeg,.png" onchange="handleDocFile(event)" class="text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:text-xs file:cursor-pointer" />
+          <span id="fileStatus" class="text-xs text-emerald-400"></span>
+        </div>
+
+        <textarea id="inputText" rows="5" placeholder="Tempel teks dokumen Anda di sini atau unggah file (.txt, .pdf, .docx, .jpg)..." class="w-full bg-navy-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 focus:border-blue-500 outline-none"></textarea>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="processDocument()" id="btnProcess" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">
+            ✨ Proses &amp; Sempurnakan Dokumen
+          </button>
+          <button onclick="fillSampleDoc()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium">
+            Isi Contoh Teks
+          </button>
+        </div>
+      </section>
+
+      <!-- Tab: Proposal & RAB -->
+      <section id="panel-proposal" class="hidden bg-navy-800 border border-slate-700/80 rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-base text-white">📊 Studio Pembuatan Proposal &amp; RAB</h2>
+          <button onclick="fillSampleProposal()" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs hover:bg-emerald-600/30">
+            Coba Contoh Proposal
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <input id="propTitle" type="text" placeholder="Judul Proposal" class="bg-navy-900 border border-slate-700 rounded-lg px-3 py-2" />
+          <input id="propClient" type="text" placeholder="Ditujukan Kepada / Klien" class="bg-navy-900 border border-slate-700 rounded-lg px-3 py-2" />
+          <input id="propSender" type="text" placeholder="Nama Pengusul / Perusahaan" class="bg-navy-900 border border-slate-700 rounded-lg px-3 py-2" />
+          <input id="propLocation" type="text" placeholder="Lokasi &amp; Waktu Pelaksanaan" class="bg-navy-900 border border-slate-700 rounded-lg px-3 py-2" />
+          <textarea id="propBg" rows="2" placeholder="Latar Belakang singkat..." class="md:col-span-2 bg-navy-900 border border-slate-700 rounded-lg px-3 py-2"></textarea>
+          <textarea id="propScope" rows="2" placeholder="Tujuan &amp; Ruang Lingkup..." class="md:col-span-2 bg-navy-900 border border-slate-700 rounded-lg px-3 py-2"></textarea>
+        </div>
+
+        <!-- Tabel RAB Interaktif -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-amber-400 uppercase tracking-wider">Rincian Anggaran Biaya (RAB)</h3>
+            <button onclick="addRabRow()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs">+ Tambah Baris</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse" id="rabTable">
+              <thead>
+                <tr class="bg-slate-900 text-slate-300 border-b border-slate-700">
+                  <th class="p-2 text-left">Uraian Item</th>
+                  <th class="p-2 w-20 text-center">Qty</th>
+                  <th class="p-2 w-24 text-center">Satuan</th>
+                  <th class="p-2 w-32 text-right">Harga Satuan</th>
+                  <th class="p-2 w-32 text-right">Total</th>
+                  <th class="p-2 w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="rabBody"></tbody>
+              <tfoot>
+                <tr class="bg-slate-900/70 font-bold text-emerald-400 border-t border-slate-700">
+                  <td colspan="4" class="p-2 text-right">GRAND TOTAL:</td>
+                  <td class="p-2 text-right" id="rabGrandTotal">Rp 0</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <button onclick="generateProposal()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">
+          🚀 Generate Proposal Lengkap + RAB
+        </button>
+      </section>
+
+      <!-- Preview Kertas A4 -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+          <span>Pratinjau Dokumen A4 (Dapat diedit langsung)</span>
+          <button onclick="copyResult()" class="text-blue-400 hover:underline">📋 Salin Teks</button>
+        </div>
+
+        <div id="printArea" class="a4-paper">
+          <!-- Kop Surat -->
+          <div id="kopPreview" class="pb-3 mb-5 kop-line-double" style="--kop-color:#111827;">
+            <div class="flex items-center justify-between gap-4">
+              <img id="previewLogoLeft" class="hidden w-16 h-16 object-contain" alt="Logo Kiri" />
+              <div class="flex-1 text-center">
+                <div id="previewKopTitle" class="text-lg font-bold tracking-wide uppercase">@doelPro Studio</div>
+                <div id="previewKopSub" class="text-xs italic text-slate-600">One Stop Digital &amp; Legal Document Solutions</div>
+                <div id="previewKopAddress" class="text-[11px] text-slate-700 mt-0.5">Jl. Merdeka Raya No. 123, Jakarta • Telp: (021) 555-0199 • email: halo@doelpro.id</div>
+              </div>
+              <img id="previewLogoRight" class="hidden w-16 h-16 object-contain" alt="Logo Kanan" />
+            </div>
+          </div>
+
+          <!-- Konten Editable -->
+          <div id="outputContent" class="a4-content" contenteditable="true" style="font-family: Georgia, serif; font-size: 12pt; line-height: 1.5; text-align: justify;">
+            <h2 style="text-align:center; margin-bottom:12px;">SELAMAT DATANG DI @doelPro Studio</h2>
+            <p>Unggah dokumen atau isi formulir <b>Buat Proposal &amp; RAB</b> untuk mulai menghasilkan dokumen berstandar resmi yang rapi, siap cetak ke <b>PDF</b>, ekspor ke <b>Word (.doc)</b>, maupun rangkuman slide <b>PowerPoint (.pptx)</b>.</p>
+          </div>
+
+          <!-- Footer -->
+          <div id="footerPreview" class="mt-8 pt-2 text-[11px] text-slate-600 footer-line-thin text-center">
+            Dokumen Resmi • Diproses dengan @doelPro Studio
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-navy-800 border border-slate-700 rounded-2xl p-5 w-full max-w-md space-y-3">
+      <h3 class="font-bold text-base">Pengaturan Gemini API Key</h3>
+      <p class="text-xs text-slate-400">Opsional. Tanpa API Key, aplikasi tetap berjalan menggunakan <b>Mode Demo Cerdas</b> otomatis.</p>
+      <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full bg-navy-900 border border-slate-600 rounded-lg px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeSettings()" class="px-4 py-1.5 rounded-lg bg-slate-700 text-xs">Tutup</button>
+        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentTab = 'umum';
+    let rabRows = [];
+
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    function openSettings() {
+      document.getElementById('apiKeyInput').value = localStorage.getItem('doelpro_gemini_key') || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+    function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+    function saveApiKey() {
+      localStorage.setItem('doelpro_gemini_key', document.getElementById('apiKeyInput').value.trim());
+      closeSettings();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-blue-600', 'text-white');
+        b.classList.add('bg-slate-800/70', 'text-slate-300');
+      });
+      const active = document.getElementById('tab-' + tab);
+      active.classList.remove('bg-slate-800/70', 'text-slate-300');
+      active.classList.add('bg-blue-600', 'text-white');
+
+      if (tab === 'proposal') {
+        document.getElementById('panel-doc').classList.add('hidden');
+        document.getElementById('panel-proposal').classList.remove('hidden');
+      } else {
+        document.getElementById('panel-proposal').classList.add('hidden');
+        document.getElementById('panel-doc').classList.remove('hidden');
+        document.getElementById('docPanelTitle').innerText = tab === 'hukum' ? '⚖️ Penyempurnaan Dokumen Hukum' : '📄 Penyempurnaan Dokumen Umum';
+      }
+    }
+
+    function applyTypography() {
+      const el = document.getElementById('outputContent');
+      el.style.fontFamily = document.getElementById('fontFamily').value;
+      el.style.fontSize = document.getElementById('fontSize').value;
+      el.style.lineHeight = document.getElementById('lineHeight').value;
+      el.style.textAlign = document.getElementById('textAlign').value;
+    }
+
+    function renderKopFooter() {
+      const on = document.getElementById('toggleKop').checked;
+      const kop = document.getElementById('kopPreview');
+      const ftr = document.getElementById('footerPreview');
+      kop.style.display = on ? 'block' : 'none';
+      ftr.style.display = on ? 'block' : 'none';
+      if (!on) return;
+
+      document.getElementById('previewKopTitle').innerText = document.getElementById('kopTitle').value;
+      document.getElementById('previewKopSub').innerText = document.getElementById('kopSub').value;
+      document.getElementById('previewKopAddress').innerText = document.getElementById('kopAddress').value;
+
+      kop.className = 'pb-3 mb-5 ' + document.getElementById('kopLine').value;
+      kop.style.setProperty('--kop-color', document.getElementById('kopColor').value);
+
+      ftr.innerText = document.getElementById('footerText').value;
+      ftr.className = 'mt-8 pt-2 text-[11px] text-slate-600 ' + document.getElementById('footerLine').value + ' text-' + document.getElementById('footerAlign').value;
+    }
+
+    function handleLogoUpload(e, side) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = document.getElementById(side === 'left' ? 'previewLogoLeft' : 'previewLogoRight');
+        img.src = ev.target.result;
+        img.classList.remove('hidden');
+        document.getElementById(side === 'left' ? 'btnRemoveLeft' : 'btnRemoveRight').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeLogo(side) {
+      const img = document.getElementById(side === 'left' ? 'previewLogoLeft' : 'previewLogoRight');
+      img.src = '';
+      img.classList.add('hidden');
+      document.getElementById(side === 'left' ? 'btnRemoveLeft' : 'btnRemoveRight').classList.add('hidden');
+      document.getElementById(side === 'left' ? 'logoLeftInput' : 'logoRightInput').value = '';
+    }
+
+    function handleDocFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('fileStatus').innerText = 'File dimuat: ' + file.name;
+      if (file.type.startsWith('text/')) {
+        const reader = new FileReader();
+        reader.onload = ev => { document.getElementById('inputText').value = ev.target.result; };
+        reader.readAsText(file);
+      } else {
+        document.getElementById('inputText').value = `[Lampiran Dokumen: ${file.name} (${Math.round(file.size/1024)} KB)]
+
+Silakan tambahkan instruksi atau catatan tambahan jika diperlukan sebelum menekan Proses.`;
+      }
+    }
+
+    function fillSampleDoc() {
+      document.getElementById('inputText').value = "dengan hormat, bersama surat ini kami sampaikan bahwa meeting evaluasi project digitalisasi akan dilaksanakan pada hari senin tanggal 28 desember 2026 jam 10 pagi di ruang meeting utama. mohon semua team bisa hadir tepat waktu dan membawa report terbaru.";
+    }
+
+    async function processDocument() {
+      const text = document.getElementById('inputText').value.trim();
+      if (!text) return alert('Masukkan teks atau unggah file terlebih dahulu.');
+      const tone = document.getElementById('toneSelect').value;
+      const lang = document.getElementById('langSelect').value;
+      const key = localStorage.getItem('doelpro_gemini_key');
+      const out = document.getElementById('outputContent');
+
+      if (!key) {
+        // Smart Demo Fallback
+        const title = currentTab === 'hukum' ? 'SURAT KETERANGAN / DRAFT HUKUM RESMI' : 'SURAT / DOKUMEN RESMI';
+        out.innerHTML = `
+          <h3 style="text-align:center; text-decoration:underline; margin-bottom:14px;">${title}</h3>
+          <p><b>Gaya Penulisan:</b> ${tone.toUpperCase()} &nbsp;|&nbsp; <b>Bahasa:</b> ${lang}</p>
+          <p style="margin-top:10px;">Dengan hormat,</p>
+          <p>${text.replace(/meeting/gi, '<i>meeting</i>').replace(/project/gi, '<i>project</i>').replace(/report/gi, '<i>report</i>').replace(/team/gi, '<i>team</i>')}</p>
+          <p style="margin-top:16px;">Demikian dokumen ini disusun sesuai kaidah penulisan resmi (KBBI) dan istilah asing telah dicetak miring. <i>(Tambahkan Gemini API Key di menu pengaturan untuk pemrosesan AI penuh.)</i></p>
+        `;
+        return;
+      }
+
+      out.innerHTML = '<p><i>Sedang memproses dengan Gemini AI...</i></p>';
+      try {
+        const prompt = `Sempurnakan teks berikut sebagai ${currentTab === 'hukum' ? 'dokumen hukum profesional' : 'dokumen umum resmi'}. Gaya bahasa: ${tone}. Bahasa tujuan: ${lang}. Jika Bahasa Indonesia, patuhi KBBI dan cetak miring istilah asing dengan tag <i>...</i>. Kembalikan dalam HTML rapi tanpa markdown fences.
+
+Teks:
+${text}`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const data = await res.json();
+        const html = data?.candidates?.[0]?.content?.parts?.[0]?.text || '<p>Gagal memuat respons.</p>';
+        out.innerHTML = html.replace(/```html|```/g, '');
+      } catch (err) {
+        out.innerHTML = '<p>Terjadi kesalahan koneksi API. Periksa API Key Anda.</p>';
+      }
+    }
+
+    // RAB Functions
+    function formatRp(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+    function renderRab() {
+      const tbody = document.getElementById('rabBody');
+      tbody.innerHTML = '';
+      let grand = 0;
+      rabRows.forEach((r, i) => {
+        const sub = (Number(r.qty) || 0) * (Number(r.price) || 0);
+        grand += sub;
+        tbody.innerHTML += `
+          <tr class="border-b border-slate-800">
+            <td class="p-1.5"><input value="${r.name}" oninput="rabRows[${i}].name=this.value" class="w-full bg-navy-900 border border-slate-700 rounded px-2 py-1" placeholder="Nama item" /></td>
+            <td class="p-1.5"><input type="number" value="${r.qty}" oninput="rabRows[${i}].qty=this.value;updateRabTotals()" class="w-full bg-navy-900 border border-slate-700 rounded px-2 py-1 text-center" /></td>
+            <td class="p-1.5"><input value="${r.unit}" oninput="rabRows[${i}].unit=this.value" class="w-full bg-navy-900 border border-slate-700 rounded px-2 py-1 text-center" /></td>
+            <td class="p-1.5"><input type="number" value="${r.price}" oninput="rabRows[${i}].price=this.value;updateRabTotals()" class="w-full bg-navy-900 border border-slate-700 rounded px-2 py-1 text-right" /></td>
+            <td class="p-1.5 text-right font-medium text-slate-200" id="rabSub-${i}">${formatRp(sub)}</td>
+            <td class="p-1.5 text-center"><button onclick="rabRows.splice(${i},1);renderRab()" class="text-rose-400 font-bold">×</button></td>
+          </tr>`;
+      });
+      document.getElementById('rabGrandTotal').innerText = formatRp(grand);
+    }
+    function updateRabTotals() {
+      let grand = 0;
+      rabRows.forEach((r, i) => {
+        const sub = (Number(r.qty) || 0) * (Number(r.price) || 0);
+        grand += sub;
+        const el = document.getElementById('rabSub-' + i);
+        if (el) el.innerText = formatRp(sub);
+      });
+      document.getElementById('rabGrandTotal').innerText = formatRp(grand);
+    }
+    function addRabRow() {
+      rabRows.push({ name: '', qty: 1, unit: 'Paket', price: 0 });
+      renderRab();
+    }
+    function fillSampleProposal() {
+      document.getElementById('propTitle').value = 'Proposal Pengembangan Aplikasi Manajemen Digital';
+      document.getElementById('propClient').value = 'Direktur Utama PT. Maju Bersama';
+      document.getElementById('propSender').value = 'PT. Aditya Cipta Karya';
+      document.getElementById('propLocation').value = 'Jakarta • Januari - Maret 2027';
+      document.getElementById('propBg').value = 'Meningkatkan efisiensi operasional dan pelaporan real-time melalui digitalisasi sistem berbasis cloud dan aplikasi Android.';
+      document.getElementById('propScope').value = 'Perancangan antarmuka, integrasi database, pengujian kualitas, pelatihan pengguna, dan pemeliharaan selama 3 bulan.';
+      rabRows = [
+        { name: 'Analisis Kebutuhan & Desain UI/UX', qty: 1, unit: 'Paket', price: 5000000 },
+        { name: 'Pengembangan Web & Aplikasi Android (PWA)', qty: 1, unit: 'Paket', price: 15000000 },
+        { name: 'Implementasi, Pelatihan & Dokumentasi', qty: 2, unit: 'Sesi', price: 2500000 }
+      ];
+      renderRab();
+    }
+    function generateProposal() {
+      const t = document.getElementById('propTitle').value || 'PROPOSAL KEGIATAN';
+      const c = document.getElementById('propClient').value || '-';
+      const s = document.getElementById('propSender').value || '-';
+      const l = document.getElementById('propLocation').value || '-';
+      const bg = document.getElementById('propBg').value || '-';
+      const sc = document.getElementById('propScope').value || '-';
+
+      let grand = 0;
+      const rowsHtml = rabRows.map((r, i) => {
+        const sub = (Number(r.qty) || 0) * (Number(r.price) || 0);
+        grand += sub;
+        return `<tr>
+          <td style="border:1px solid #333;padding:6px;text-align:center;">${i+1}</td>
+          <td style="border:1px solid #333;padding:6px;">${r.name}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center;">${r.qty} ${r.unit}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:right;">${formatRp(r.price)}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:right;">${formatRp(sub)}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('outputContent').innerHTML = `
+        <h2 style="text-align:center;text-transform:uppercase;margin-bottom:4px;">${t}</h2>
+        <p style="text-align:center;font-size:10pt;color:#444;margin-bottom:18px;">Diajukan kepada: <b>${c}</b> &nbsp;|&nbsp; Oleh: <b>${s}</b><br/>Lokasi &amp; Waktu: ${l}</p>
+        <h3>I. Latar Belakang</h3><p>${bg}</p>
+        <h3>II. Tujuan &amp; Ruang Lingkup</h3><p>${sc}</p>
+        <h3>III. Rencana Anggaran Biaya (RAB)</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:10pt;margin-top:8px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #333;padding:6px;">No</th>
+              <th style="border:1px solid #333;padding:6px;text-align:left;">Uraian</th>
+              <th style="border:1px solid #333;padding:6px;">Volume</th>
+              <th style="border:1px solid #333;padding:6px;text-align:right;">Harga Satuan</th>
+              <th style="border:1px solid #333;padding:6px;text-align:right;">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+          <tfoot>
+            <tr style="font-weight:bold;background:#f8fafc;">
+              <td colspan="4" style="border:1px solid #333;padding:6px;text-align:right;">GRAND TOTAL</td>
+              <td style="border:1px solid #333;padding:6px;text-align:right;">${formatRp(grand)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <h3 style="margin-top:16px;">IV. Penutup</h3>
+        <p>Demikian proposal ini kami sampaikan sebagai bahan pertimbangan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.</p>
+      `;
+    }
+
+    function copyResult() {
+      navigator.clipboard.writeText(document.getElementById('outputContent').innerText);
+      alert('Teks berhasil disalin!');
+    }
+
+    function exportWord() {
+      const content = document.getElementById('printArea').innerHTML;
+      const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><title>@doelPro Studio</title></head><body>${content}</body></html>`;
+      const blob = new Blob(['﻿', html], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'doelPro_Studio_Document.doc';
+      a.click();
+    }
+
+    function exportPPT() {
+      const pptx = new PptxGenJS();
+      const s1 = pptx.addSlide();
+      s1.background = { color: '0F172A' };
+      s1.addText('@doelPro Studio', { x: 0.8, y: 1.5, w: 8.4, fontSize: 36, bold: true, color: 'FFFFFF' });
+      s1.addText('Rangkuman Dokumen Eksekutif', { x: 0.8, y: 2.3, w: 8.4, fontSize: 18, color: '94A3B8' });
+
+      const s2 = pptx.addSlide();
+      s2.addText('Ringkasan Isi Dokumen', { x: 0.6, y: 0.5, w: 8.8, fontSize: 22, bold: true, color: '1E293B' });
+      const raw = document.getElementById('outputContent').innerText.slice(0, 800);
+      s2.addText(raw, { x: 0.6, y: 1.2, w: 8.8, h: 4.0, fontSize: 12, color: '334155', valign: 'top' });
+      pptx.writeFile({ fileName: 'doelPro_Studio_Summary.pptx' });
+    }
+
+    // Init default RAB row
+    addRabRow();
+  </script>
+</body>
+</html>

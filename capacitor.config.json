@@ -1,0 +1,6 @@
+{
+  "appId": "com.doelpro.studio",
+  "appName": "@doelPro Studio",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
